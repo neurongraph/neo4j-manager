@@ -40,12 +40,27 @@ def colima_running(profile: str = "default") -> bool:
     return result.returncode == 0 and "Running" in (result.stdout + result.stderr)
 
 
+def docker_reachable(timeout: float = 15.0) -> bool:
+    """True if the Docker daemon answers. A wedged VM can hang the socket, hence the timeout."""
+    try:
+        result = _run(["docker", "info", "--format", "{{.ServerVersion}}"], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False
+    return result.returncode == 0
+
+
 def colima_start(profile: str = "default") -> None:
-    if colima_running(profile):
-        return
-    result = _run(["colima", "start", "--profile", profile], capture_output=True)
-    if result.returncode != 0:
-        raise DockerOpsError(f"colima start failed:\n{result.stdout}\n{result.stderr}")
+    if not colima_running(profile):
+        result = _run(["colima", "start", "--profile", profile], capture_output=True)
+        if result.returncode != 0:
+            raise DockerOpsError(f"colima start failed:\n{result.stdout}\n{result.stderr}")
+    # Colima can report the VM as running while its Docker socket is dead
+    # (e.g. after sleep/wake), so confirm the daemon actually answers.
+    if not docker_reachable():
+        raise DockerOpsError(
+            f"Colima VM '{profile}' is up but the Docker daemon is not responding.\n\n"
+            f"Restart it with:\n  colima stop --force --profile {profile}\n  colima start --profile {profile}"
+        )
 
 
 def colima_vm_info(profile: str = "default") -> dict | None:
