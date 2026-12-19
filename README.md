@@ -96,7 +96,14 @@ neo4j-manager remove mydb --purge-data
 
 # Interactive Cypher shell
 neo4j-manager shell mydb
+```
 
+Each instance's HTTP and Bolt ports are published on `127.0.0.1` only, so
+Neo4j is reachable from this Mac but not from other devices on your network.
+Containers created before this change keep their old all-interfaces binding
+until recreated (e.g. by changing a port or the image).
+
+```bash
 # Link to a GitHub repo and sync data across machines
 neo4j-manager sync init mydb --repo git@github.com:you/mydb-neo4j-data.git --create
 neo4j-manager sync push mydb -m "end of session"
