@@ -121,8 +121,10 @@ def docker_run(instance: Instance) -> None:
         "docker", "run",
         "--name", instance.container_name,
         *limits,
-        "-p", f"{instance.http_port}:7474",
-        "-p", f"{instance.bolt_port}:7687",
+        # Bind to loopback explicitly: a bare host port means 0.0.0.0, which
+        # exposes Neo4j to the LAN whenever the Docker runtime forwards it there.
+        "-p", f"127.0.0.1:{instance.http_port}:7474",
+        "-p", f"127.0.0.1:{instance.bolt_port}:7687",
         "-d",
         "-v", f"{instance.expanded('data_dir')}:/data",
         "-v", f"{instance.expanded('logs_dir')}:/logs",
