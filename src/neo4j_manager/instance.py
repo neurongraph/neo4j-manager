@@ -14,6 +14,16 @@ from neo4j_manager.ports import allocate_ports
 DEFAULT_BASE_DIR = Path.home() / "neo4j-data"
 
 
+def new_password() -> str:
+    """A random password that never starts with '-': neo4j-admin's
+    `set-initial-password <password>` parses a leading dash as an option and the
+    container exits with code 64."""
+    while True:
+        password = secrets.token_urlsafe(18)
+        if not password.startswith("-"):
+            return password
+
+
 def create(
     name: str,
     http_port: int | None = None,
@@ -49,7 +59,7 @@ def create(
         import_dir=str(base / "import"),
         plugins_dir=str(base / "plugins"),
         plugins=plugins or ["apoc"],
-        auth_password=secrets.token_urlsafe(18),
+        auth_password=new_password(),
         data_repo=repo,
         data_repo_path=str(base / "repo") if repo else "",
         heap_size=normalize_size(heap_size),
